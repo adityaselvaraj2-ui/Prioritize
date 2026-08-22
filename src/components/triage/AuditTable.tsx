@@ -43,7 +43,7 @@ export function AuditTable({
             <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-[0.6875rem] [&>th]:font-semibold [&>th]:uppercase [&>th]:tracking-wider [&>th]:text-muted-foreground">
               <th>CVE</th>
               <th>Product</th>
-              <th>Match tier</th>
+              <th>Match</th>
               <th>Version</th>
               <th>Confidence</th>
               <th className="text-right">CVSS</th>
@@ -64,7 +64,7 @@ export function AuditTable({
                 <td className="font-mono text-xs">{candidate.cveId}</td>
                 <td>{candidate.productName}</td>
                 <td className="text-xs text-muted-foreground">
-                  {candidate.matchTier.replace(/_/g, " ").toLowerCase()}
+                  {candidate.matchStatus}
                   <span className="block">{candidate.matchMethod}</span>
                 </td>
                 <td className="text-xs text-muted-foreground">

@@ -1,17 +1,17 @@
 import { Check, Upload, X } from "lucide-react";
-import type { GoldEvaluation } from "@/engine/evaluation";
+import type { GoldSetReport } from "@/engine/evaluation";
 import type { DatasetSummary } from "@/engine/loader";
 import { Pill, SectionTitle, Stat } from "./primitives";
 
 export function ValidationPanel({
-  evaluations,
+  gold,
   negative,
   generalisation,
   datasetSummary,
   datasetErrors,
   profileErrors,
 }: {
-  evaluations: GoldEvaluation[];
+  gold: GoldSetReport;
   negative: {
     passed: boolean;
     cveId: string | null;
@@ -28,24 +28,35 @@ export function ValidationPanel({
   return (
     <div className="space-y-8">
       <section>
-        <SectionTitle hint="The gold set is used only as a validation signal. No gold CVE ID appears anywhere in the ranking logic.">
-          Gold-set validation
-        </SectionTitle>
+        <SectionTitle hint={gold.note}>Gold-set sanity check</SectionTitle>
         <div className="space-y-4">
-          {evaluations.map((evaluation) => (
+          {gold.evaluations.map((evaluation) => (
             <div key={evaluation.goldColumn} className="panel p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-display text-base text-foreground">{evaluation.profileName}</h3>
                 <Pill>{evaluation.orgId}</Pill>
                 <Pill>{evaluation.goldColumn}</Pill>
+                <Pill tone="moderate" title="How this gold column was mapped to a profile.">
+                  mapping: {evaluation.mappingMethod.replace(/_/g, " ")}
+                </Pill>
                 {evaluation.exactOrder ? <Pill tone="moderate">Exact order match</Pill> : null}
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <Stat label="Top-1 agreement" value={evaluation.top1Agreement ? "Yes" : "No"} />
-                <Stat label="Top-3 overlap" value={`${evaluation.top3Overlap.hits}/${evaluation.top3Overlap.of}`} />
-                <Stat label="Top-5 overlap" value={`${evaluation.top5Overlap.hits}/${evaluation.top5Overlap.of}`} />
-                <Stat label="Mean reciprocal rank" value={evaluation.meanReciprocalRank} />
+                <Stat
+                  label="Top-3 overlap"
+                  value={`${evaluation.top3Overlap.hits}/${evaluation.top3Overlap.of}`}
+                />
+                <Stat
+                  label="Top-5 overlap"
+                  value={`${evaluation.top5Overlap.hits}/${evaluation.top5Overlap.of}`}
+                />
+                <Stat
+                  label="Mean 1/rank"
+                  value={evaluation.meanReciprocalRank}
+                  hint="mean reciprocal rank of gold items"
+                />
                 <Stat
                   label="Spearman ρ"
                   value={evaluation.spearman ?? "n/a"}
@@ -73,18 +84,24 @@ export function ValidationPanel({
                         <td>{row.goldRank}</td>
                         <td>{row.systemRank ?? "not ranked"}</td>
                         <td className="text-right font-mono tabular-nums">{row.score.toFixed(1)}</td>
-                        <td>{row.inScope ? "Yes (critical product)" : "No (out of scope tail)"}</td>
+                        <td>{row.inScope ? "Yes (profile product)" : "No (out-of-scope tail)"}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Gold ranking: {evaluation.goldRanking.join(" → ")} · System ranking:{" "}
+                Practitioner order: {evaluation.goldRanking.join(" → ")} · System order:{" "}
                 {evaluation.systemRanking.join(" → ")}
               </p>
             </div>
           ))}
+          {gold.unmappedColumns.length ? (
+            <p className="panel px-4 py-3 text-sm text-foreground">
+              Gold-set organisation mapping unavailable for: {gold.unmappedColumns.join(", ")}. No
+              guess is made — these columns are reported, not scored.
+            </p>
+          ) : null}
         </div>
       </section>
 
@@ -111,7 +128,11 @@ export function ValidationPanel({
           Data validation summary
         </SectionTitle>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Rows parsed" value={datasetSummary.rowCount} hint={`${datasetSummary.recordCount} valid records`} />
+          <Stat
+            label="Rows parsed"
+            value={datasetSummary.rowCount}
+            hint={`${datasetSummary.recordCount} valid records`}
+          />
           <Stat label="Malformed rows" value={datasetSummary.malformedRows} />
           <Stat
             label="Duplicate CVE + product"
@@ -119,9 +140,9 @@ export function ValidationPanel({
             hint={`${datasetSummary.duplicateCveIds} CVE IDs appear for multiple products`}
           />
           <Stat
-            label="KEV flags"
-            value={`${datasetSummary.kevTrue} true / ${datasetSummary.kevFalse} false`}
-            hint={`${datasetSummary.kevUnknown} unknown`}
+            label="Known-exploited flags"
+            value={`${datasetSummary.kevTrue} yes / ${datasetSummary.kevFalse} no`}
+            hint={`${datasetSummary.kevUnknown} not supplied`}
           />
           <Stat
             label="CVSS range"

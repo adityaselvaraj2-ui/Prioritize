@@ -7,8 +7,10 @@ import { evaluateGoldSet, runNegativeTest } from "@/engine/evaluation";
 import type { OrganisationProfile } from "@/engine/types";
 import { FindingCard } from "@/components/triage/FindingCard";
 import { AuditTable } from "@/components/triage/AuditTable";
+import { PersonalisationPanel } from "@/components/triage/PersonalisationPanel";
 import { ValidationPanel } from "@/components/triage/ValidationPanel";
 import { Field, Pill, SectionTitle, Stat } from "@/components/triage/primitives";
+import { buildPersonalisationReport } from "@/engine/personalisation";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/")({
   component: TriagePage,
 });
 
-const TABS = ["Top 5", "Needs verification", "Excluded", "Scoring details", "Validation", "Audit"] as const;
+const TABS = ["Top 5", "Needs verification", "Excluded", "Scoring details", "Personalisation", "Validation", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 
 function TriagePage() {
@@ -59,6 +61,11 @@ function TriagePage() {
     if (!profile) return null;
     return { ...runNegativeTest(profile, supplied.dataset.records), organisation: profile.name };
   }, [profile, supplied.dataset.records]);
+
+  const personalisationReport = useMemo(
+    () => buildPersonalisationReport(allProfiles, supplied.dataset.records),
+    [allProfiles, supplied.dataset.records],
+  );
 
   const generalisation = useMemo(() => {
     if (uploaded.length === 0) {
@@ -336,6 +343,10 @@ function TriagePage() {
                 emptyMessage="No in-scope candidate for this organisation."
               />
             </section>
+          ) : null}
+
+          {tab === "Personalisation" ? (
+            <PersonalisationPanel report={personalisationReport} />
           ) : null}
 
           {tab === "Validation" && negative ? (
